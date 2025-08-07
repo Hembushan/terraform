@@ -1606,11 +1606,11 @@ func (m *Meta) stateStore_C_s(c *configs.StateStore, cHash int, sMgr *clistate.L
 	} else {
 		pLock := opts.Locks.Provider(c.ProviderAddr)
 		if pLock == nil {
-			diags = diags.Append(fmt.Errorf("The provider %s (%q) is not present in the lockfile, despite being used for state store %q. This is a bug in Terraform and should be reported: %w",
+			diags = diags.Append(fmt.Errorf("The provider %s (%q) is not present in the lockfile, despite being used for state store %q. This is a bug in Terraform and should be reported",
 				c.Provider.Name,
 				c.ProviderAddr,
 				c.Type,
-				err))
+			))
 			return nil, diags
 		}
 		var err error
@@ -1647,13 +1647,14 @@ func (m *Meta) stateStore_C_s(c *configs.StateStore, cHash int, sMgr *clistate.L
 		err := m.selectWorkspace(b)
 		if strings.Contains(err.Error(), "No existing workspaces") {
 			// Make the default workspace. All other workspaces are user-created via the workspace commands.
-			bStateMgr, err := b.StateMgr(backend.DefaultStateName)
-			if err != nil {
-				diags = diags.Append(fmt.Errorf("Failed to create a state manager for state store %q in  provider %s (%q). This is a bug in Terraform and should be reported: %w",
+			bStateMgr, sDiags := b.StateMgr(backend.DefaultStateName)
+			diags = diags.Append(sDiags)
+			if sDiags.HasErrors() {
+				diags = diags.Append(fmt.Errorf("Failed to create a state manager for state store %q in  provider %s (%q). This is a bug and should be reported: %w",
 					c.Type,
 					c.Provider.Name,
 					c.ProviderAddr,
-					err))
+					sDiags.Err()))
 				return nil, diags
 			}
 			emptyState := states.NewState()
